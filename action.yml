@@ -25,6 +25,10 @@ inputs:
         description: "Directory to install lde into. Empty uses the platform default (~/.lde, or %USERPROFILE%\\.lde on Windows)."
         required: false
         default: ""
+    toolchain:
+        description: "Install lde's bundled MinGW/LLVM toolchain on Windows. Often necessary for native packages that make use of lde-build, and luarocks packages."
+        required: false
+        default: "false"
 
 runs:
     using: "composite"
@@ -164,3 +168,21 @@ runs:
               }
               & (Join-Path $dir "lde.exe") --setup
               echo $dir >> $env:GITHUB_PATH
+
+        # The toolchain lives under the lde home, not the directory the binary was unpacked into.
+        # Its release is the `latest` toolchain-dist archive, so bump this key when that changes.
+        - name: Cache MinGW toolchain (Windows)
+          if: runner.os == 'Windows' && inputs.toolchain == 'true'
+          uses: actions/cache@v5
+          with:
+              path: ${{ env.LDE_HOME || '~/.lde' }}/mingw
+              key: lde-mingw-v1-${{ runner.os }}-${{ runner.arch }}
+
+        - name: Install MinGW toolchain (Windows)
+          if: runner.os == 'Windows' && inputs.toolchain == 'true'
+          shell: pwsh
+          env:
+              LDE_DIR: ${{ inputs.dir }}
+          run: |
+              $dir = if ($env:LDE_DIR) { $env:LDE_DIR } else { Join-Path $env:USERPROFILE ".lde" }
+              & (Join-Path $dir "lde.exe") --ensure-mingw

@@ -45,6 +45,18 @@ By default the libc for Linux runners is auto-detected (glibc on GitHub-hosted r
       libc: musl
 ```
 
+### Install the Windows toolchain
+
+Native packages that build with CMake need lde's bundled llvm-mingw rather than the MSVC-targeted clang a Windows runner has on PATH. Ask for it with `toolchain`, which downloads it once and caches it under lde's home (`~/.lde/mingw` by default):
+
+```yaml
+- uses: lde-org/setup-lde@v1
+  with:
+      toolchain: true
+```
+
+It is a no-op outside Windows.
+
 ### Install into a custom directory
 
 By default lde is installed to `~/.lde` (`%USERPROFILE%\.lde` on Windows). Install elsewhere with the `dir` input:
@@ -64,6 +76,7 @@ By default lde is installed to `~/.lde` (`%USERPROFILE%\.lde` on Windows). Insta
 | `arch`     | Override architecture (`x86_64`, `aarch64`)       | auto-detected |
 | `libc`     | Override libc for Linux (`glibc`, `musl`)         | auto-detected |
 | `dir`      | Directory to install lde into                     | `~/.lde` (`%USERPROFILE%\.lde` on Windows) |
+| `toolchain` | Install lde's bundled MinGW/LLVM toolchain (Windows) | `false` |
 
 ## Supported platforms
 
