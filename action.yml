@@ -40,6 +40,10 @@ runs:
               VERSION="${{ inputs.version }}"
               if [ "$VERSION" = "nightly" ]; then
                 echo "tag=nightly" >> "$GITHUB_OUTPUT"
+                # The nightly tag moves; key the cache on the commit it points at so a new
+                # nightly is downloaded instead of reusing the first one ever cached.
+                REV=$(git ls-remote https://github.com/lde-org/lde refs/tags/nightly | cut -c1-12)
+                echo "rev=-${REV:-unknown}" >> "$GITHUB_OUTPUT"
               elif [ "$VERSION" = "latest" ]; then
                 TAG=$(curl -sfL "https://github.com/lde-org/lde/releases/latest" -o /dev/null -w '%{url_effective}' | sed 's|.*/||')
                 echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -120,7 +124,7 @@ runs:
           uses: actions/cache@v5
           with:
               path: ${{ inputs.dir != '' && inputs.dir || '~/.lde' }}/lde${{ runner.os == 'Windows' && '.exe' || '' }}
-              key: lde-${{ steps.resolve.outputs.tag }}-${{ runner.os }}-${{ runner.arch }}${{ steps.asset_unix.outputs.libc_key }}${{ inputs.platform != '' && format('-{0}', inputs.platform) || '' }}${{ inputs.arch != '' && format('-{0}', inputs.arch) || '' }}${{ steps.dirkey.outputs.dir_key }}
+              key: lde-${{ steps.resolve.outputs.tag }}${{ steps.resolve.outputs.rev }}-${{ runner.os }}-${{ runner.arch }}${{ steps.asset_unix.outputs.libc_key }}${{ inputs.platform != '' && format('-{0}', inputs.platform) || '' }}${{ inputs.arch != '' && format('-{0}', inputs.arch) || '' }}${{ steps.dirkey.outputs.dir_key }}
 
         - name: Install lde (Unix)
           if: runner.os != 'Windows'
